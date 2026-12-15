@@ -207,7 +207,6 @@ export const PALPAActionProposalV1Schema = z.object({
   }).strict(),
   evidence: z.array(PALPAEvidenceReferenceSchema).min(1).max(500),
   integrity: z.object({
-    contentDigest: Sha256,
     idempotencyKey: Id,
   }).strict(),
 }).strict().superRefine((proposal, ctx) => {
