@@ -91,6 +91,20 @@ describe("PAL-PA ActionProposalV1", () => {
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
+  it("rejects action arguments beyond the nesting-depth limit", () => {
+    const input = validProposal();
+    let nested: unknown = "leaf";
+    for (let index = 0; index < 14; index += 1) nested = { child: nested };
+    Object.assign(input.action.arguments, { nested });
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
+  it("rejects duplicate evidence identifiers", () => {
+    const input = validProposal();
+    input.evidence.push({ ...input.evidence[0]! });
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
   it("requires evidence artifacts to belong to the declared provenance chain", () => {
     const input = validProposal();
     input.evidence[0]!.artifactRef = "undeclared_artifact";
