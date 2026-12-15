@@ -1,5 +1,8 @@
 # PAL — Meaning-to-Action Intelligence
 
+> **PAL family naming:** This repository documents **PAL-M2A (Meaning-to-Action Intelligence)**, the existing meaning-to-action prototype. **PAL-PA (Permissioned Action Layer)** is a distinct new aspect of the PAL family, defined in [the PAL-PA architecture decision](docs/PAL-PA-ARCHITECTURE-DECISION-v1.md). PAL-PA is a proposal-boundary contract, not an authorization or execution authority. The future integrated authority boundary is VOXFLOW. The local policy/approval/execution path documented here remains a PAL-M2A prototype path and must not be treated as the cross-system production authority.
+
+
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org/)
 [![Sahara](https://img.shields.io/badge/STT-Sahara%20v2.5-green)]()
 [![Safety](https://img.shields.io/badge/Safety-human%20approval%20required-red)]()
