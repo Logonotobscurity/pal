@@ -128,6 +128,12 @@ describe("PAL-PA ActionProposalV1", () => {
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
+  it("does not accept a producer-supplied authoritative action digest", () => {
+    const input = validProposal();
+    Object.assign(input.integrity, { contentDigest: digest });
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
   it("does not accept approval or execution lifecycle fields", () => {
     const input = { ...validProposal(), status: "approved" };
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
