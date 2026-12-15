@@ -73,6 +73,12 @@ describe("PAL-PA ActionProposalV1", () => {
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
+  it("rejects nested authority claims inside arbitrary action arguments", () => {
+    const input = validProposal();
+    input.action.arguments = { recipient: { tenantId: "tenant_forged" } };
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
   it("requires all evidence references to resolve within the proposal", () => {
     const input = validProposal();
     input.action.evidenceIds = ["ev_missing"];
