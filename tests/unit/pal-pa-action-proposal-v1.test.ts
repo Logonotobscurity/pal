@@ -79,6 +79,24 @@ describe("PAL-PA ActionProposalV1", () => {
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
+  it("rejects authority keys with case, underscore or hyphen variations", () => {
+    const input = validProposal();
+    Object.assign(input.action.arguments, { recipient: { Tenant_ID: "forged" } });
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
+  it("bounds deeply nested and oversized action argument payloads", () => {
+    const input = validProposal();
+    Object.assign(input.action.arguments, { batch: Array(1001).fill("item") });
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
+  it("requires evidence artifacts to belong to the declared provenance chain", () => {
+    const input = validProposal();
+    input.evidence[0]!.artifactRef = "undeclared_artifact";
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
   it("requires all evidence references to resolve within the proposal", () => {
     const input = validProposal();
     input.action.evidenceIds = ["ev_missing"];
