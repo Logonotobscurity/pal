@@ -12,11 +12,10 @@ const Sha256 = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const JsonValue = z.json();
 
 const RESERVED_AUTHORITY_KEYS = new Set([
-  "tenantId", "tenant_id", "actorId", "actor_id", "userId", "user_id",
-  "role", "roles", "approved", "authorized", "authorization",
-  "policyDecision", "policy_decision", "approvalToken", "approval_token",
-  "executorToken", "executor_token", "credentials", "providerResult",
-  "executionStatus", "execution_status", "completed",
+  "tenantid", "actorid", "userid", "role", "roles", "approved",
+  "authorized", "authorization", "policydecision", "approvaltoken",
+  "executortoken", "credentials", "providerresult", "executionstatus",
+  "completed",
 ]);
 
 function findReservedAuthorityKey(value: unknown, path = "action.arguments"): string | undefined {
@@ -29,7 +28,8 @@ function findReservedAuthorityKey(value: unknown, path = "action.arguments"): st
   }
   if (value !== null && typeof value === "object") {
     for (const [key, nested] of Object.entries(value)) {
-      if (RESERVED_AUTHORITY_KEYS.has(key)) return path + "." + key;
+      const normalizedKey = key.replace(/[-_]/g, "").toLowerCase();
+      if (RESERVED_AUTHORITY_KEYS.has(normalizedKey)) return path + "." + key;
       const found = findReservedAuthorityKey(nested, path + "." + key);
       if (found) return found;
     }
