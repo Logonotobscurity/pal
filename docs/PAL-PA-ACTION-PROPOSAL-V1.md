@@ -14,7 +14,7 @@ PAL remains the primary family name. PAL-M2A is the current meaning-to-action im
 
 The payload deliberately contains no trusted tenant ID, actor ID, role, membership assertion, policy decision, approval state, approver identity, permission token, executor credential, provider result, execution status or completion claim.
 
-VOXFLOW must derive identity and tenancy from authenticated service context and its own records. Unknown structural fields are rejected by strict schemas. The adapter must additionally recursively reject reserved authority keys inside arbitrary action arguments before persisting or evaluating policy.
+VOXFLOW must derive identity and tenancy from authenticated service context and its own records. Unknown structural fields are rejected by strict schemas. The PAL schema also recursively rejects reserved authority keys in action arguments, including common underscore/hyphen/case variants of tenant, actor, role, approval, policy, credential and execution fields. The VOXFLOW adapter must repeat this check at its trust boundary; producer-side validation is not a security control for the consumer.
 
 Action arguments are data, never instructions to invoke a function. VOXFLOW maps capabilityId to a server-side allowlisted capability registry; it must not dynamically resolve arbitrary tool names or URLs from proposal input.
 
@@ -73,7 +73,7 @@ The schema does not decide confidence thresholds. Thresholds must be calibrated 
 
 ## 8. Implementation status
 
-The TypeScript Zod schema and unit tests are added in this branch. They are not yet wired into PAL persistence, API routes or VOXFLOW ingestion. The producer digest is a declared field but is not cryptographically recomputed by this schema. Tests have not yet been executed in CI at the time of writing.
+The TypeScript Zod schema and unit tests are added in this branch. They are not yet wired into PAL persistence, API routes or VOXFLOW ingestion. The GitHub Actions workflow has not reported a run for the current draft PR/branch at the time of this check, so the tests and typecheck remain unverified. The producer digest is a declared field but is not cryptographically recomputed by this schema. Tests have not yet been executed in CI at the time of writing.
 
 ## 9. References
 
