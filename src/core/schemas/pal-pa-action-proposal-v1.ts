@@ -1,0 +1,196 @@
+import { z } from "zod";
+
+/**
+ * PAL-PA wire contract. This is a proposal contract, not an authorization
+ * or execution contract. Do not add trusted tenant/actor identity, policy
+ * decisions, approval state, credentials, or provider execution outcomes.
+ */
+const Id = z.string().min(1).max(160);
+const DateTime = z.iso.datetime({ offset: true });
+const Sha256 = z.string().regex(/^sha256:[a-f0-9]{64}$/);
+
+const JsonValue: z.ZodType<unknown> = z.lazy(() =>
+  z.union([
+    z.null(),
+    z.boolean(),
+    z.string().max(100_000),
+    z.number().finite(),
+    z.array(JsonValue).max(1_000),
+    z.record(z.string().max(160), JsonValue),
+  ]),
+);
+
+export const PALPAEvidenceReferenceSchema = z.object({
+  evidenceId: Id,
+  artifactRef: Id,
+  artifactDigest: Sha256.optional(),
+  kind: z.enum(["audio", "transcript", "text", "image", "document", "semantic", "context"]),
+  locator: z.object({
+    start: z.number().int().nonnegative().optional(),
+    end: z.number().int().positive().optional(),
+    unit: z.enum(["utf8_byte", "unicode_code_point", "millisecond"]).optional(),
+  }).strict().optional(),
+  claim: z.string().min(1).max(500),
+}).strict().superRefine((value, ctx) => {
+  const locator = value.locator;
+  if (!locator) return;
+  if ((locator.start === undefined) !== (locator.end === undefined)) {
+    ctx.addIssue({ code: "custom", message: "Locator start and end must be supplied together.", path: ["locator"] });
+  }
+  if (locator.start !== undefined && locator.end !== undefined && locator.end <= locator.start) {
+    ctx.addIssue({ code: "custom", message: "Locator end must be greater than start.", path: ["locator", "end"] });
+  }
+  if ((locator.start !== undefined || locator.end !== undefined) && locator.unit === undefined) {
+    ctx.addIssue({ code: "custom", message: "Locator unit is required when offsets are supplied.", path: ["locator", "unit"] });
+  }
+});
+
+export const PALPAUncertaintyItemSchema = z.object({
+  fieldPath: Id,
+  kind: z.enum(["acoustic", "transcription", "language_identification", "orthographic", "semantic", "entity_resolution", "missing_field", "conflicting_evidence", "temporal", "scope"]),
+  description: z.string().min(1).max(1_000),
+  alternatives: z.array(z.string().min(1).max(500)).max(10).default([]),
+  evidenceIds: z.array(Id).max(50).default([]),
+}).strict();
+
+export const PALPAActionProposalV1Schema = z.object({
+  schemaVersion: z.literal("1.0.0"),
+  proposalId: Id,
+  proposalVersion: z.number().int().positive(),
+  producer: z.object({
+    name: z.literal("PAL"),
+    aspect: z.enum(["PAL-M2A", "PAL-PA"]),
+    version: Id,
+    buildRef: Id.optional(),
+  }).strict(),
+  createdAt: DateTime,
+  expiresAt: DateTime,
+  origin: z.object({
+    sessionRef: Id,
+    modality: z.enum(["voice", "text", "image", "mixed"]),
+    provider: Id.optional(),
+    model: Id.optional(),
+    modelVersion: Id.optional(),
+    sourceArtifacts: z.array(z.object({
+      artifactRef: Id,
+      kind: z.enum(["audio", "transcript", "text", "image", "document"]),
+      digest: Sha256.optional(),
+      capturedAt: DateTime.optional(),
+    }).strict()).min(1).max(100),
+    transformations: z.array(z.object({
+      name: Id,
+      version: Id,
+      inputArtifactRef: Id,
+      outputArtifactRef: Id,
+    }).strict()).max(100).default([]),
+  }).strict(),
+  interpretation: z.object({
+    intent: z.object({
+      label: Id,
+      summary: z.string().min(1).max(2_000),
+      evidenceIds: z.array(Id).min(1).max(100),
+    }).strict(),
+    languageSpans: z.array(z.object({
+      languageTag: z.string().min(2).max(35),
+      start: z.number().int().nonnegative(),
+      end: z.number().int().positive(),
+      unit: z.enum(["utf8_byte", "unicode_code_point", "millisecond"]),
+      evidenceId: Id,
+    }).strict()).max(1_000).default([]),
+    entities: z.array(z.object({
+      entityId: Id,
+      type: Id,
+      value: z.string().min(1).max(2_000),
+      normalizedValue: z.string().max(2_000).optional(),
+      evidenceIds: z.array(Id).min(1).max(50),
+    }).strict()).max(500).default([]),
+    constraints: z.array(z.object({
+      constraintId: Id,
+      description: z.string().min(1).max(1_000),
+      evidenceIds: z.array(Id).min(1).max(50),
+    }).strict()).max(500).default([]),
+    alternatives: z.array(z.object({
+      summary: z.string().min(1).max(1_000),
+      evidenceIds: z.array(Id).max(50),
+    }).strict()).max(20).default([]),
+  }).strict(),
+  action: z.object({
+    capabilityId: Id,
+    operation: Id,
+    resource: z.object({ type: Id, reference: Id.optional() }).strict(),
+    target: z.object({ kind: Id, reference: Id.optional(), display: z.string().max(500).optional() }).strict(),
+    arguments: z.record(z.string().min(1).max(160), JsonValue),
+    preconditions: z.array(z.object({
+      kind: Id,
+      resourceRef: Id.optional(),
+      expectedVersion: Id.optional(),
+      expectedDigest: Sha256.optional(),
+      description: z.string().max(500).optional(),
+    }).strict()).max(100).default([]),
+    requestedEffect: z.string().min(1).max(2_000),
+    evidenceIds: z.array(Id).min(1).max(200),
+  }).strict(),
+  uncertainty: z.object({
+    disposition: z.enum(["ready_for_proposal", "needs_clarification", "abstained"]),
+    items: z.array(PALPAUncertaintyItemSchema).max(200).default([]),
+    clarificationPrompt: z.string().min(1).max(1_000).optional(),
+    abstentionReason: z.string().min(1).max(1_000).optional(),
+  }).strict().superRefine((value, ctx) => {
+    if (value.disposition === "needs_clarification") {
+      if (value.items.length === 0) ctx.addIssue({ code: "custom", message: "Clarification requires uncertainty items.", path: ["items"] });
+      if (!value.clarificationPrompt) ctx.addIssue({ code: "custom", message: "Clarification requires a prompt.", path: ["clarificationPrompt"] });
+    }
+    if (value.disposition === "abstained" && !value.abstentionReason) {
+      ctx.addIssue({ code: "custom", message: "Abstention requires a reason.", path: ["abstentionReason"] });
+    }
+    if (value.disposition === "ready_for_proposal" && value.items.length > 0) {
+      ctx.addIssue({ code: "custom", message: "Ready proposals cannot contain unresolved uncertainty items.", path: ["items"] });
+    }
+  }),
+  riskHints: z.object({
+    impact: z.enum(["low", "moderate", "high", "critical", "unknown"]),
+    reversibility: z.enum(["reversible", "partially_reversible", "irreversible", "unknown"]),
+    externalVisibility: z.enum(["internal", "external", "public", "unknown"]),
+    financialExposure: z.enum(["none", "low", "material", "high", "unknown"]),
+    privacySensitivity: z.enum(["none", "low", "sensitive", "highly_sensitive", "unknown"]),
+    rationale: z.string().min(1).max(1_000),
+  }).strict(),
+  evidence: z.array(PALPAEvidenceReferenceSchema).min(1).max(500),
+  integrity: z.object({
+    contentDigest: Sha256,
+    idempotencyKey: Id,
+  }).strict(),
+}).strict().superRefine((proposal, ctx) => {
+  if (Date.parse(proposal.expiresAt) <= Date.parse(proposal.createdAt)) {
+    ctx.addIssue({ code: "custom", message: "expiresAt must be later than createdAt.", path: ["expiresAt"] });
+  }
+
+  const evidenceIds = new Set(proposal.evidence.map((item) => item.evidenceId));
+  const referencedIds = [
+    ...proposal.interpretation.intent.evidenceIds,
+    ...proposal.interpretation.entities.flatMap((item) => item.evidenceIds),
+    ...proposal.interpretation.constraints.flatMap((item) => item.evidenceIds),
+    ...proposal.interpretation.alternatives.flatMap((item) => item.evidenceIds),
+    ...proposal.action.evidenceIds,
+    ...proposal.uncertainty.items.flatMap((item) => item.evidenceIds),
+  ];
+  for (const evidenceId of referencedIds) {
+    if (!evidenceIds.has(evidenceId)) {
+      ctx.addIssue({ code: "custom", message: "Referenced evidence is not declared: " + evidenceId, path: ["evidence"] });
+    }
+  }
+  for (const span of proposal.interpretation.languageSpans) {
+    if (span.end <= span.start) {
+      ctx.addIssue({ code: "custom", message: "Language span end must be greater than start.", path: ["interpretation", "languageSpans"] });
+    }
+    if (!evidenceIds.has(span.evidenceId)) {
+      ctx.addIssue({ code: "custom", message: "Language span references undeclared evidence.", path: ["interpretation", "languageSpans"] });
+    }
+  }
+});
+
+export type PALPAActionProposalV1 = z.infer<typeof PALPAActionProposalV1Schema>;
+
+export function parsePALPAActionProposalV1(input: unknown): PALPAActionProposalV1 {
+  return PALPAActionProposalV1Schema.parse(input);
+}
