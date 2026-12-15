@@ -79,11 +79,14 @@ describe("PAL-PA ActionProposalV1", () => {
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
-  it("rejects authority keys with case, underscore or hyphen variations", () => {
-    const input = validProposal();
-    Object.assign(input.action.arguments, { recipient: { "Tenant.ID": "forged" } });
-    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
-  });
+  it.each(["Tenant_ID", "tenant-id", "Tenant.ID"])(
+    "rejects authority keys with case and punctuation variations: %s",
+    (key) => {
+      const input = validProposal();
+      Object.assign(input.action.arguments, { recipient: { [key]: "forged" } });
+      expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+    },
+  );
 
   it.each(["tenant", "actor", "user", "approval", "policy", "executor", "credentials", "provider_result", "execution.status"])(
     "rejects reserved authority argument key %s",
