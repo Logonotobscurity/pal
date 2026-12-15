@@ -119,3 +119,28 @@ Ideal layout in `PAL_ARCHITECTURE.md` §9 (agents/, benchmarks/, intelligence ro
 3. Keep the safety invariant: **propose → policy → approve → execute → verify**.
 4. Prefer small, reviewable PRs; avoid overlapping files with open PRs #6–#10.
 5. When you ship a capability listed under “Not yet implemented,” update this file in the same PR.
+
+
+---
+
+## Audit addendum — 15 December 2026
+
+This addendum preserves the historical 21 September 2026 status above. It does not retroactively convert target architecture into implementation.
+
+### Naming
+- **PAL** remains the umbrella name.
+- **PAL-M2A** is the working identifier for this repository's existing Meaning-to-Action Intelligence prototype.
+- **PAL-PA (Permissioned Action Layer)** is a newly specified PAL aspect documented in docs/PAL-PA-ARCHITECTURE-DECISION-v1.md.
+- PAL-PA is documentation/design only in this snapshot. No PAL-PA runtime, cross-system proposal endpoint, approval-binding record or VOXFLOW integration is claimed.
+
+### Current evidence limits
+- The latest inspected PAL main commit is aedff25bf2a22732f0d20410f8b7320581efb4e7 (24 October 2026).
+- BENCHMARK_REPORT.md states that no completed model-comparison benchmark run is published. No benchmark result is claimed by this addendum.
+- The README's reported test count is historical. No fresh PAL test/typecheck run was performed for this documentation change.
+- The execution service and local policy/approval path are PAL-M2A prototype behavior. They are not a cross-system VOXFLOW authorization binding.
+- The existing SECURITY_INCIDENT.md still records the September 2026 credential exposure as CRITICAL / REMEDIATION IN PROGRESS, with provider-side rotation and history-remediation checklist items pending. Their actual provider-side status is unverified in this repository review. See docs/PAL-PA-P0-SECURITY-RELEASE-GATE.md.
+
+### Release rule
+No production PAL-PA/VOXFLOW integration, production deployment or real external side effect is permitted until credential-exposure remediation is independently verified, VOXFLOW production identity is implemented and tested, and the approval-binding / execution controls in the PAL-PA decision record pass their acceptance tests.
+
+Synthetic simulation without real provider credentials may continue.
