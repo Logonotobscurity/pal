@@ -33,11 +33,12 @@ This decision creates a new aspect without renaming, erasing or retroactively me
 | **PAL-PA** | Permissioned Action Layer | New aspect defined by this ADR |
 | **PAL-M2A** | Meaning-to-Action Intelligence | Working namespace for the existing PAL repository/prototype and its current product framing |
 | **PAL Research** | Earlier language, discourse, proverb, context and meaning research lineage | Preserve as research lineage; map connections later |
+| **Historical PAL expansions** | Earlier source documents use both Personal-Agent-Layer and Proverb Activation Library in different contexts | Preserve each expansion in its original document; do not retroactively force a single expansion or assume identical implementations |
 | **Proverb Activation Library / Proverb-Logic** | Historical research asset and earlier framing | Preserve historical names; do not redefine PAL-PA through them |
 
 PAL-M2A is a disambiguation label for documentation and architecture work. It does not rename the GitHub repository or claim that a separately deployed PAL-M2A service exists.
 
-Do not silently change the historical expansion of PAL in prior papers, repositories or research notes. In new material, qualify the aspect on first mention: “PAL-PA (Permissioned Action Layer)” or “PAL-M2A (Meaning-to-Action Intelligence).”
+Prior source documents use more than one historical PAL expansion, including Personal-Agent-Layer and Proverb Activation Library, while the current repository uses Meaning-to-Action Intelligence. Preserve the expansion used by each source; do not retroactively force one meaning across all historical work. In new material, qualify the aspect on first mention: “PAL-PA (Permissioned Action Layer)” or “PAL-M2A (Meaning-to-Action Intelligence).”
 
 ## 3. Evidence snapshot and current-state constraints
 
