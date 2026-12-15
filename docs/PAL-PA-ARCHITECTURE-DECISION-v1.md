@@ -436,3 +436,24 @@ The recovered PAL master architecture document is titled “PAL: Meaning-to-Acti
 - Rundgren, Jordan & Erdtman (2020), RFC 8785, *JSON Canonicalization Scheme (JCS)*. https://www.rfc-editor.org/rfc/rfc8785
 - Jones, Bradley & Sakimura (2015), RFC 7519, *JSON Web Token (JWT)*. https://www.rfc-editor.org/rfc/rfc7519
 - NIST SP 800-162, *Guide to Attribute Based Access Control (ABAC) Definition and Considerations*. https://csrc.nist.gov/pubs/sp/800/162/upd2/final
+
+
+
+## 17. P0 security release gate — credential exposure
+
+A direct review of the repository's SECURITY_INCIDENT.md found a September 2026 incident marked CRITICAL / REMEDIATION IN PROGRESS. The incident record still lists credential rotation, database access review and Git-history cleanup as pending. The record states that service-level database credentials were exposed in public Git history.
+
+This is an unresolved release blocker until independently verified. Removing credentials from the current environment template does not revoke a credential and does not remove it from historical Git objects.
+
+Before any production integration or real external action:
+1. Rotate/revoke all exposed Supabase credentials and assess whether JWT-secret rotation is required; perform this through the provider dashboard and coordinated secret-management procedure.
+2. Review provider audit/authentication logs and database activity from the first exposure onward; document findings and preserve relevant evidence.
+3. Scan all reachable branches, tags, pull-request refs and repository history with an approved secret-scanning process. Do not paste or reproduce secret values in tickets, logs or reports.
+4. Purge exposed values from Git history using a controlled history-rewrite plan, coordinate collaborators/forks and invalidate old clones. History rewriting is not a substitute for rotation.
+5. Verify current deployment environments use only rotated credentials and least-privilege keys.
+6. Test tenant isolation/RLS and confirm no suspicious data changes or access remain unexplained.
+7. Enable secret scanning/push protection and CI secret checks; add a documented incident owner and closure evidence.
+
+**Go/no-go:** no live PAL-PA/VOXFLOW integration, production deployment, provider credential provisioning or external side effect until the owner records verified rotation, access-log review, history remediation, deployment update and tenant-isolation test evidence. Simulation with synthetic data and no external credentials may continue.
+
+Do not mark the incident resolved from this document alone. The incident's actual provider-side remediation state remains unverified here.
