@@ -11,7 +11,7 @@ const Sha256 = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 
 const JsonValue = z.json();
 
-function validateJsonBudget(value: unknown, ctx: z.RefinementCtx): void {
+function validateJsonBudget(value: unknown): string | undefined {
   let nodes = 0;
   let failure: string | undefined;
   const visit = (current: unknown, depth: number): void => {
@@ -38,7 +38,7 @@ function validateJsonBudget(value: unknown, ctx: z.RefinementCtx): void {
     }
   };
   visit(value, 0);
-  if (failure) ctx.addIssue({ code: "custom", message: failure });
+  return failure;
 }
 
 const RESERVED_AUTHORITY_KEYS = new Set([
@@ -166,7 +166,10 @@ export const PALPAActionProposalV1Schema = z.object({
     operation: Id,
     resource: z.object({ type: Id, reference: Id.optional() }).strict(),
     target: z.object({ kind: Id, reference: Id.optional(), display: z.string().max(500).optional() }).strict(),
-    arguments: z.record(z.string().min(1).max(160), JsonValue).superRefine(validateJsonBudget),
+    arguments: z.record(z.string().min(1).max(160), JsonValue).superRefine((value, ctx) => {
+      const failure = validateJsonBudget(value);
+      if (failure) ctx.addIssue({ code: "custom", message: failure });
+    }),
     preconditions: z.array(z.object({
       kind: Id,
       resourceRef: Id.optional(),
