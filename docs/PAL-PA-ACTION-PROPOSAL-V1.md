@@ -29,7 +29,7 @@ Action arguments are data, never instructions to invoke a function. VOXFLOW maps
 - uncertainty: separate acoustic, transcription, language, orthographic, semantic, entity, missing-field, conflict, temporal and scope uncertainty.
 - riskHints: impact, reversibility, visibility, financial and privacy hints. These are untrusted hints, not policy.
 - evidence: references that support claims and action arguments.
-- integrity: producer digest and idempotency key. VOXFLOW must independently recompute the digest over a documented canonical subset.
+- integrity: producer idempotency key. Deduplicate by authenticated producer identity + proposal ID + immutable version; never trust the key alone as an authorization control.
 
 ## 4. Data design constraints
 
@@ -42,9 +42,9 @@ Action arguments are data, never instructions to invoke a function. VOXFLOW maps
 7. contentDigest is a claim until the receiving side recomputes it. The producer and consumer must agree on the exact canonicalization profile and digest scope before cross-service verification is enabled.
 8. The schema validates shape and local consistency; it does not prove that a transcript, intent, entity, risk hint or claim is true.
 
-## 5. Canonical digest profile — not yet implemented
+## 5. Canonical digest profile — VOXFLOW-owned, not part of the producer proposal
 
-Before VOXFLOW relies on a digest, define a separate canonical action object:
+ActionProposalV1 intentionally does not carry an authoritative action digest. PAL does not know the trusted tenant/actor context, final resource resolution, server-side defaults or all policy-relevant execution attributes. VOXFLOW must construct and hash the resolved action itself before approval. Define a separate canonical action object:
 - include capability ID, operation, resource, target, exact arguments and preconditions;
 - exclude mutable presentation labels and non-authoritative model confidence;
 - include proposal ID/version and schema version in a separately specified envelope digest;
