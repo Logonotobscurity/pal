@@ -1,5 +1,8 @@
 # PAL
 
+> **PAL family naming:** This architecture describes **PAL-M2A (Meaning-to-Action Intelligence)**, the existing repository implementation. The new **PAL-PA (Permissioned Action Layer)** is a separate aspect of the PAL family and is specified in [PAL-PA-ARCHITECTURE-DECISION-v1.md](PAL-PA-ARCHITECTURE-DECISION-v1.md). PAL-PA produces permission-aware, evidence-linked proposals; VOXFLOW is the intended authority for identity, policy, approval and execution eligibility. The local approval/execution flow described in this PAL-M2A document is not a substitute for that cross-system boundary.
+
+
 ## Meaning-to-Action Intelligence
 
 ### Full-Stack Agent Development & Architectural Execution Specification
