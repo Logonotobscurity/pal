@@ -144,3 +144,17 @@ This addendum preserves the historical 21 September 2026 status above. It does n
 No production PAL-PA/VOXFLOW integration, production deployment or real external side effect is permitted until credential-exposure remediation is independently verified, VOXFLOW production identity is implemented and tested, and the approval-binding / execution controls in the PAL-PA decision record pass their acceptance tests.
 
 Synthetic simulation without real provider credentials may continue.
+
+
+### PAL-PA contract implementation addendum — 15 December 2026
+
+A first producer-side ActionProposalV1 contract implementation has now been added on the PAL-PA draft branch:
+- src/core/schemas/pal-pa-action-proposal-v1.ts
+- tests/unit/pal-pa-action-proposal-v1.test.ts
+- docs/PAL-PA-ACTION-PROPOSAL-V1.md
+
+The schema is strict, versioned and separate from the existing PAL-M2A persistence schema. It rejects unknown structural fields, forbids trusted authority claims (including nested reserved-key variants), bounds action-argument complexity, requires evidence references to resolve, checks the declared provenance chain and separates clarification from abstention.
+
+The producer contract intentionally carries no authoritative action digest. VOXFLOW must deduplicate using authenticated producer identity + proposal ID + immutable version, then compute the authoritative digest after trusted resource resolution and policy-relevant defaults.
+
+**Verification status:** no GitHub Actions run was returned for the current draft branch when checked. No claim is made that TypeScript typecheck, lint or unit tests pass. The schema is not wired into PAL persistence/routes and no VOXFLOW consumer endpoint exists.
