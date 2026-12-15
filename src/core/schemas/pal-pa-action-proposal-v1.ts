@@ -11,6 +11,36 @@ const Sha256 = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 
 const JsonValue = z.json();
 
+function validateJsonBudget(value: unknown, ctx: z.RefinementCtx): void {
+  let nodes = 0;
+  let failure: string | undefined;
+  const visit = (current: unknown, depth: number): void => {
+    nodes += 1;
+    if (nodes > 5_000) { failure = "Action arguments exceed the 5000-node limit."; return; }
+    if (depth > 12) { failure = "Action arguments exceed the maximum nesting depth of 12."; return; }
+    if (typeof current === "string" && current.length > 100_000) {
+      failure = "An action argument string exceeds 100000 characters.";
+      return;
+    }
+    if (Array.isArray(current)) {
+      if (current.length > 1_000) { failure = "An action argument array exceeds 1000 items."; return; }
+      for (const item of current) { visit(item, depth + 1); if (failure) return; }
+      return;
+    }
+    if (current !== null && typeof current === "object") {
+      const entries = Object.entries(current);
+      if (entries.length > 200) { failure = "An action argument object exceeds 200 properties."; return; }
+      for (const [key, nested] of entries) {
+        if (key.length > 160) { failure = "An action argument key exceeds 160 characters."; return; }
+        visit(nested, depth + 1);
+        if (failure) return;
+      }
+    }
+  };
+  visit(value, 0);
+  if (failure) ctx.addIssue({ code: "custom", message: failure });
+}
+
 const RESERVED_AUTHORITY_KEYS = new Set([
   "tenantid", "actorid", "userid", "role", "roles", "approved",
   "authorized", "authorization", "policydecision", "approvaltoken",
@@ -136,7 +166,7 @@ export const PALPAActionProposalV1Schema = z.object({
     operation: Id,
     resource: z.object({ type: Id, reference: Id.optional() }).strict(),
     target: z.object({ kind: Id, reference: Id.optional(), display: z.string().max(500).optional() }).strict(),
-    arguments: z.record(z.string().min(1).max(160), JsonValue),
+    arguments: z.record(z.string().min(1).max(160), JsonValue).superRefine(validateJsonBudget),
     preconditions: z.array(z.object({
       kind: Id,
       resourceRef: Id.optional(),
@@ -183,6 +213,21 @@ export const PALPAActionProposalV1Schema = z.object({
   }
 
   const evidenceIds = new Set(proposal.evidence.map((item) => item.evidenceId));
+  if (evidenceIds.size !== proposal.evidence.length) {
+    ctx.addIssue({ code: "custom", message: "Evidence IDs must be unique within a proposal.", path: ["evidence"] });
+  }
+  const artifactRefs = new Set(proposal.origin.sourceArtifacts.map((item) => item.artifactRef));
+  for (const transformation of proposal.origin.transformations) {
+    if (!artifactRefs.has(transformation.inputArtifactRef)) {
+      ctx.addIssue({ code: "custom", message: "Transformation input artifact is not declared by the source or an earlier transformation.", path: ["origin", "transformations"] });
+    }
+    artifactRefs.add(transformation.outputArtifactRef);
+  }
+  for (const item of proposal.evidence) {
+    if (!artifactRefs.has(item.artifactRef)) {
+      ctx.addIssue({ code: "custom", message: "Evidence references an artifact outside the declared provenance chain.", path: ["evidence"] });
+    }
+  }
   const referencedIds = [
     ...proposal.interpretation.intent.evidenceIds,
     ...proposal.interpretation.entities.flatMap((item) => item.evidenceIds),
