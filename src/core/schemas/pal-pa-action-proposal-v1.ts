@@ -42,9 +42,14 @@ function validateJsonBudget(value: unknown): string | undefined {
 }
 
 const RESERVED_AUTHORITY_KEYS = new Set([
-  "tenantid", "actorid", "userid", "role", "roles", "approved",
-  "authorized", "authorization", "policydecision", "approvaltoken",
-  "executortoken", "credentials", "providerresult", "executionstatus",
+  // Identity and tenancy claims must be resolved by VOXFLOW, never supplied
+  // inside a proposal's free-form capability arguments.
+  "tenant", "tenantid", "actor", "actorid", "user", "userid",
+  // Policy, approval, execution and provider authority claims are reserved.
+  "role", "roles", "approved", "approval", "approvalid", "approvaltoken",
+  "authorized", "authorization", "policy", "policydecision", "permission",
+  "permissions", "executor", "executortoken", "credentials", "credential",
+  "secret", "providerresult", "executionstatus", "executionresult",
   "completed",
 ]);
 
@@ -58,7 +63,7 @@ function findReservedAuthorityKey(value: unknown, path = "action.arguments"): st
   }
   if (value !== null && typeof value === "object") {
     for (const [key, nested] of Object.entries(value)) {
-      const normalizedKey = key.replace(/[-_]/g, "").toLowerCase();
+      const normalizedKey = key.replace(/[^a-z0-9]/gi, "").toLowerCase();
       if (RESERVED_AUTHORITY_KEYS.has(normalizedKey)) return path + "." + key;
       const found = findReservedAuthorityKey(nested, path + "." + key);
       if (found) return found;
@@ -218,10 +223,17 @@ export const PALPAActionProposalV1Schema = z.object({
   if (evidenceIds.size !== proposal.evidence.length) {
     ctx.addIssue({ code: "custom", message: "Evidence IDs must be unique within a proposal.", path: ["evidence"] });
   }
-  const artifactRefs = new Set(proposal.origin.sourceArtifacts.map((item) => item.artifactRef));
+  const sourceArtifactRefs = proposal.origin.sourceArtifacts.map((item) => item.artifactRef);
+  const artifactRefs = new Set(sourceArtifactRefs);
+  if (artifactRefs.size !== sourceArtifactRefs.length) {
+    ctx.addIssue({ code: "custom", message: "Source artifact references must be unique within a proposal.", path: ["origin", "sourceArtifacts"] });
+  }
   for (const transformation of proposal.origin.transformations) {
     if (!artifactRefs.has(transformation.inputArtifactRef)) {
       ctx.addIssue({ code: "custom", message: "Transformation input artifact is not declared by the source or an earlier transformation.", path: ["origin", "transformations"] });
+    }
+    if (artifactRefs.has(transformation.outputArtifactRef)) {
+      ctx.addIssue({ code: "custom", message: "Transformation output artifact references must be new and unique in the provenance chain.", path: ["origin", "transformations"] });
     }
     artifactRefs.add(transformation.outputArtifactRef);
   }
