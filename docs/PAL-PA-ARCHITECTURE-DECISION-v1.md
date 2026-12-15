@@ -54,7 +54,7 @@ The PAL README describes voice ingestion, semantic extraction, action planning, 
 
 Important qualification: the PAL implementation-status document is dated 21 September 2026. It says real WhatsApp/email executors were not implemented, execution/verification APIs included stubs, benchmark runs were not completed, and some UI/runtime integrations remained incomplete. The public benchmark report says no completed model-comparison run is published. The README’s reported test count is a historical report, not a fresh test run in this ADR.
 
-The current PAL ActionProposal schema includes proposal identity, workspace, plan, exact payload, risk class, evidence references, status, policy decision, version and timestamps. The schema reviewed does not itself establish a cross-system, digest-bound approval contract. The execution service checks approved status and policy allowance and uses an idempotency key; this is not equivalent to a verified PAL-PA/VOXFLOW approval-binding protocol.
+The current PAL ActionProposal schema includes proposal identity, workspace, plan, exact payload, risk class, evidence references, status, policy decision, version and timestamps. The schema reviewed does not itself establish a cross-system, digest-bound approval contract. PAL-PA's new producer contract intentionally leaves the authoritative action digest to VOXFLOW. The execution service checks approved status and policy allowance and uses an idempotency key; this is not equivalent to a verified PAL-PA/VOXFLOW approval-binding protocol.
 
 The current PAL policy engine can auto-approve low-risk read/draft actions and require approval for external-write/financial actions, while destructive actions are blocked in the MVP. These are PAL-M2A local prototype rules. They must not be trusted as VOXFLOW authorization decisions when the systems are integrated.
 
@@ -163,7 +163,7 @@ Required logical sections:
 6. **Evidence:** source spans and immutable evidence references for every consequential argument.
 7. **Uncertainty:** acoustic/transcription uncertainty, semantic uncertainty, missing fields, conflicting readings and clarification state kept separate.
 8. **Risk hints:** proposed impact, reversibility, privacy, financial exposure and externality. Hints are not policy decisions.
-9. **Integrity:** proposal version, content digest and idempotency key scoped to producer + proposal version.
+9. **Integrity:** producer idempotency key; VOXFLOW independently deduplicates by authenticated producer + proposal ID + immutable version. The authoritative action digest is computed by VOXFLOW only after trusted resource resolution.
 
 PAL-PA MUST NOT submit trusted tenantId, actorId, role, approved, authorized, policyDecision.allowed, executor credentials or a claim that an external effect has occurred. VOXFLOW derives tenant/actor/role from authenticated context and its own membership authority. A PAL workspace reference may be retained as an opaque correlation field but cannot establish tenancy.
 
@@ -171,7 +171,7 @@ A proposal may have states such as CANDIDATE, NEEDS_CLARIFICATION, ABSTAINED, SU
 
 ### 6.1 Canonical action
 
-Define one canonical action object containing at least:
+Define one canonical action object in VOXFLOW containing at least:
 - capability and operation;
 - resource and destination/recipient;
 - complete arguments, including amount/currency, dates/time zone, message body and attachments where applicable;
@@ -179,7 +179,7 @@ Define one canonical action object containing at least:
 - policy-relevant environment and limits;
 - resource preconditions and execution context.
 
-Canonicalize the JSON using a documented deterministic scheme such as RFC 8785 JCS before computing a SHA-256 digest. Preserve the original transcript and Unicode text as evidence; do not silently normalize the source utterance in place. Store normalized forms separately with transformation provenance.
+Canonicalize the fully resolved VOXFLOW action using a documented deterministic scheme such as RFC 8785 JCS before computing a SHA-256 digest. PAL's proposal payload does not supply the authoritative digest. Preserve the original transcript and Unicode text as evidence; do not silently normalize the source utterance in place. Store normalized forms separately with transformation provenance.
 
 “A == B” means equality of the complete canonical, policy-relevant operation after all defaults, aliases, wrappers, resource lookups and argument resolution have been applied—not merely equality of a proposal ID or a subset of visible fields.
 
