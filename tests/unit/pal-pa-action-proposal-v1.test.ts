@@ -75,7 +75,7 @@ describe("PAL-PA ActionProposalV1", () => {
 
   it("rejects nested authority claims inside arbitrary action arguments", () => {
     const input = validProposal();
-    input.action.arguments = { recipient: { tenantId: "tenant_forged" } };
+    Object.assign(input.action.arguments, { recipient: { tenantId: "tenant_forged" } });
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
@@ -87,13 +87,13 @@ describe("PAL-PA ActionProposalV1", () => {
 
   it("requires a prompt and uncertainty item for clarification", () => {
     const input = validProposal();
-    input.uncertainty = { disposition: "needs_clarification", items: [], clarificationPrompt: "Which contact?" };
+    Object.assign(input.uncertainty, { disposition: "needs_clarification", items: [], clarificationPrompt: "Which contact?" });
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
   it("requires an abstention reason", () => {
     const input = validProposal();
-    input.uncertainty = { disposition: "abstained", items: [] };
+    Object.assign(input.uncertainty, { disposition: "abstained", items: [] });
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
@@ -105,7 +105,8 @@ describe("PAL-PA ActionProposalV1", () => {
 
   it("requires ordered evidence offsets and an explicit unit", () => {
     const input = validProposal();
-    input.evidence[0].locator = { start: 12, end: 2, unit: "unicode_code_point" };
+    const firstEvidence = input.evidence[0];
+    if (firstEvidence) firstEvidence.locator = { start: 12, end: 2, unit: "unicode_code_point" };
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
