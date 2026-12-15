@@ -54,7 +54,7 @@ function validProposal() {
       claim: "The utterance requests a payment reminder.",
       locator: { start: 0, end: 12, unit: "unicode_code_point" },
     }],
-    integrity: { contentDigest: digest, idempotencyKey: "pal:prop_01:v1" },
+    integrity: { idempotencyKey: "pal:prop_01:v1" },
   };
 }
 
