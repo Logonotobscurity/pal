@@ -9,16 +9,33 @@ const Id = z.string().min(1).max(160);
 const DateTime = z.iso.datetime({ offset: true });
 const Sha256 = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 
-const JsonValue: z.ZodType<unknown> = z.lazy(() =>
-  z.union([
-    z.null(),
-    z.boolean(),
-    z.string().max(100_000),
-    z.number().finite(),
-    z.array(JsonValue).max(1_000),
-    z.record(z.string().max(160), JsonValue),
-  ]),
-);
+const JsonValue = z.json();
+
+const RESERVED_AUTHORITY_KEYS = new Set([
+  "tenantId", "tenant_id", "actorId", "actor_id", "userId", "user_id",
+  "role", "roles", "approved", "authorized", "authorization",
+  "policyDecision", "policy_decision", "approvalToken", "approval_token",
+  "executorToken", "executor_token", "credentials", "providerResult",
+  "executionStatus", "execution_status", "completed",
+]);
+
+function findReservedAuthorityKey(value: unknown, path = "action.arguments"): string | undefined {
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const found = findReservedAuthorityKey(value[index], path + "[" + index + "]");
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (value !== null && typeof value === "object") {
+    for (const [key, nested] of Object.entries(value)) {
+      if (RESERVED_AUTHORITY_KEYS.has(key)) return path + "." + key;
+      const found = findReservedAuthorityKey(nested, path + "." + key);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
 
 export const PALPAEvidenceReferenceSchema = z.object({
   evidenceId: Id,
@@ -179,6 +196,11 @@ export const PALPAActionProposalV1Schema = z.object({
       ctx.addIssue({ code: "custom", message: "Referenced evidence is not declared: " + evidenceId, path: ["evidence"] });
     }
   }
+  const reservedKeyPath = findReservedAuthorityKey(proposal.action.arguments);
+  if (reservedKeyPath) {
+    ctx.addIssue({ code: "custom", message: "Reserved authority field is forbidden in action arguments: " + reservedKeyPath, path: ["action", "arguments"] });
+  }
+
   for (const span of proposal.interpretation.languageSpans) {
     if (span.end <= span.start) {
       ctx.addIssue({ code: "custom", message: "Language span end must be greater than start.", path: ["interpretation", "languageSpans"] });
