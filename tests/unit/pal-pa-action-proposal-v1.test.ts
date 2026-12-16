@@ -79,9 +79,38 @@ describe("PAL-PA ActionProposalV1", () => {
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 
-  it("rejects authority keys with case, underscore or hyphen variations", () => {
+  it.each(["Tenant_ID", "tenant-id", "Tenant.ID"])(
+    "rejects authority keys with case and punctuation variations: %s",
+    (key) => {
+      const input = validProposal();
+      Object.assign(input.action.arguments, { recipient: { [key]: "forged" } });
+      expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+    },
+  );
+
+  it.each(["tenant", "actor", "user", "approval", "policy", "executor", "credentials", "provider_result", "execution.status"])(
+    "rejects reserved authority argument key %s",
+    (key) => {
+      const input = validProposal();
+      Object.assign(input.action.arguments, { [key]: "untrusted" });
+      expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+    },
+  );
+
+  it("rejects duplicate source artifact references", () => {
     const input = validProposal();
-    Object.assign(input.action.arguments, { recipient: { Tenant_ID: "forged" } });
+    input.origin.sourceArtifacts.push({ ...input.origin.sourceArtifacts[0]! });
+    expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
+  });
+
+  it("rejects a transformation output that shadows an existing artifact", () => {
+    const input = validProposal();
+    input.origin.transformations.push({
+      name: "transcribe",
+      version: "1.0.0",
+      inputArtifactRef: "artifact_transcript_01",
+      outputArtifactRef: "artifact_transcript_01",
+    });
     expect(PALPAActionProposalV1Schema.safeParse(input).success).toBe(false);
   });
 

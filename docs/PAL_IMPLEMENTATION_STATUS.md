@@ -131,7 +131,7 @@ This addendum preserves the historical 21 September 2026 status above. It does n
 - **PAL** remains the umbrella name.
 - **PAL-M2A** is the working identifier for this repository's existing Meaning-to-Action Intelligence prototype.
 - **PAL-PA (Permissioned Action Layer)** is a newly specified PAL aspect documented in docs/PAL-PA-ARCHITECTURE-DECISION-v1.md.
-- PAL-PA is documentation/design only in this snapshot. No PAL-PA runtime, cross-system proposal endpoint, approval-binding record or VOXFLOW integration is claimed.
+- PAL-PA has a producer-side ActionProposalV1 Zod contract and unit-test suite. It is not wired into PAL persistence/routes; no cross-system endpoint, approval-binding record or VOXFLOW integration is claimed.
 
 ### Current evidence limits
 - The latest inspected PAL main commit is aedff25bf2a22732f0d20410f8b7320581efb4e7 (24 October 2026).
@@ -158,3 +158,13 @@ The schema is strict, versioned and separate from the existing PAL-M2A persisten
 The producer contract intentionally carries no authoritative action digest. VOXFLOW must deduplicate using authenticated producer identity + proposal ID + immutable version, then compute the authoritative digest after trusted resource resolution and policy-relevant defaults.
 
 **Verification status:** no GitHub Actions run was returned for the current draft branch when checked. No claim is made that TypeScript typecheck, lint or unit tests pass. The schema is not wired into PAL persistence/routes and no VOXFLOW consumer endpoint exists.
+
+
+### Contract hardening audit — 16 December 2026
+
+The post-merge review identified two producer-contract gaps and addressed them in the follow-up engineering branch:
+
+- The nested authority-key denylist now covers bare identity and authority keys (tenant, actor, user, approval, policy, executor) as well as normalized punctuation/case variants. This denylist is defense-in-depth; VOXFLOW must still ignore body-supplied identity and authorization claims.
+- Provenance validation now rejects duplicate source artifact references and transformation outputs that shadow an existing artifact reference.
+
+The common structural contract is still the PAL Zod schema. JSON Schema publication is deliberately not claimed in this change: Zod refinements encode cross-field invariants that JSON Schema cannot fully represent. The next contract publication step must expose the structural JSON Schema and separately publish the invariant/golden-fixture suite so VOXFLOW can reproduce both layers.
